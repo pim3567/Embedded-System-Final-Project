@@ -61,7 +61,7 @@ uint8_t btn_state = 0;
 uint32_t last_pressed_joy = 0;
 
 // receiving led data
-volatile uint8_t rx_data[12]; //{"color": 0}
+volatile uint8_t rx_data[24]; //{"color":0}
 volatile uint8_t wr_idx = 0;
 volatile char text[32];
 
@@ -117,7 +117,7 @@ int main(void)
   MX_ADC1_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  HAL_UART_Receive_IT(&huart2, rx_data, 12);
+  HAL_UART_Receive_IT(&huart1, rx_data, 11);
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -174,11 +174,11 @@ int main(void)
 
 	  // Send data
 	  int len = sprintf(buf, "{\"btn\":%u,\"x\":%lu,\"y\":%lu, \"sw\":%u}\r\n", btn_state, val_x, val_y, sw_state);
-	  HAL_UART_Transmit(&huart1, (uint8_t*)buf, len, 100); // my serial
-	  HAL_UART_Transmit(&huart2, (uint8_t*)buf, len, 100); // nodemcu
+	  HAL_UART_Transmit(&huart1, (uint8_t*)buf, len, 100); // nodemcu
+	  //HAL_UART_Transmit(&huart2, (uint8_t*)buf, len, 100); // my serial
 
 	  // led color
-	  switch (color_state) { //0=idle 1=red 2=yellow 3=blue 4=green
+	  switch (color_state) { //0=idle 1=red 2=purple 3=blue 4=green
 	  	  case 0:
 	  		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET); //Red
 	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_RESET); //Green
@@ -186,16 +186,23 @@ int main(void)
 	  		  break;
 	  	  case 1:
 	  		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET); //Red
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_RESET); //Green
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_RESET); //Blue
 	  		  break;
 	  	  case 2:
 	  		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET); //Red
-	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_SET); //Green
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_RESET); //Green
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_SET); //Blue
 	  		  break;
 	  	  case 3:
+	  		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET); //Red
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_RESET); //Green
 	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_SET); //Blue
 	  		  break;
 	  	  case 4:
+	  		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET); //Red
 	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_SET); //Green
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_RESET); //Blue
 	  		  break;
 	  	  default:
 	  		  break;
@@ -442,61 +449,15 @@ static void MX_GPIO_Init(void)
 
 /* USER CODE BEGIN 4 */
 void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart){
-	if (huart->Instance == USART2) {
-		if (rx_data[0] == '{' && rx_data[11] == '}') { // {"color": 0}
-			if (rx_data[10] >= '0' && rx_data[10] <= '4') {
-				color_state = rx_data[10] - '0';
+	if (huart->Instance == USART1) {
+		if (rx_data[0] == '{' && rx_data[10] == '}') { // {"color":0}
+			if (rx_data[9] >= '0' && rx_data[9] <= '4') {
+				color_state = rx_data[9] - '0';
 			}
 		}
 	}
-	HAL_UART_Receive_IT(&huart2, rx_data, 12);
+	HAL_UART_Receive_IT(&huart1, rx_data, 11);
 }
-/*
-void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
-    if (GPIO_Pin == GPIO_PIN_0) {
-    	uint32_t now = HAL_GetTick();
-    	if ( now - last_pressed_sw >= 150) {
-    		last_pressed_sw = now;
-
-    		color_state = (color_state + 1)%8;
-
-    		HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET); //Red
-    		HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_RESET); //Green
-    		HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_RESET); //Blue
-
-			switch (color_state) {
-				case 1: // red
-					HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
-					break;
-				case 2: // green
-					HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_SET);
-					break;
-				case 3: // blue
-					HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_SET);
-					break;
-				case 4: // yellow (red + green)
-					HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
-					HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_SET);
-					break;
-				case 5: // sky (green + blue)
-					HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_SET);
-					HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_SET);
-					break;
-				case 6: // purple (red + blue)
-					HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
-					HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_SET);
-					break;
-				case 7: // white (red + green + blue)
-					HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET);
-					HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_SET);
-					HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_SET);
-					break;
-				default:
-					break;
-			}
-    	}
-    }
-} */
 /* USER CODE END 4 */
 
 /**
