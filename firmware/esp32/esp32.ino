@@ -3,8 +3,11 @@
 #include <ArduinoJson.h>
 #include "config.h"
 
-#define RXD2 16  // TX of STM32
-#define TXD2 17  // RX of STM32
+#define RXD2 18 // TX of STM32
+#define TXD2 17 // RX of STM32
+
+unsigned long lastPublish = 0;
+const unsigned long publishInterval = 300;
 
 WiFiClient espClient;
 PubSubClient client(espClient);
@@ -13,7 +16,7 @@ String rxBuffer = "";
 unsigned long lastMsg = 0;
 
 // Callback function from NETPIE Cloud
-void callback(char* topic, byte* payload, unsigned int length) {
+void callback(char *topic, byte *payload, unsigned int length) {
   Serial.print("Message from Cloud [");
   Serial.print(topic);
   Serial.print("]: ");
@@ -83,27 +86,32 @@ void loop() {
         DeserializationError error = deserializeJson(doc, rxBuffer);
 
         if (!error) {
-          // Structuring the payload for transmission to NETPIE Device Shadow
-          StaticJsonDocument<256> netpieDoc;
-          JsonObject data = netpieDoc.createNestedObject("data");
+          if (millis() - lastPublish >= publishInterval) {
+            lastPublish = millis();
+            // Structuring the payload for transmission to NETPIE Device Shadow
+            StaticJsonDocument<256> netpieDoc;
+            JsonObject data = netpieDoc.createNestedObject("data");
 
-          // Get data from STM32 into Payload
-          data["btn"] = doc["btn"];
-          data["joy_x"] = doc["x"];
-          data["joy_y"] = doc["y"];
+            // Get data from STM32 into Payload
+            data["btn"] = doc["btn"];
+            data["joy_x"] = doc["x"];
+            data["joy_y"] = doc["y"];
+            data["status"] = "on";
 
-          char jsonBuffer[512];
-          serializeJson(netpieDoc, jsonBuffer);
+            char jsonBuffer[512];
+            serializeJson(netpieDoc, jsonBuffer);
 
-          // Publish data to NETPIE Cloud
-          client.publish("@shadow/data/update", jsonBuffer);
-          Serial.print("Published to NETPIE: ");
-          Serial.println(jsonBuffer);
+            // Publish data to NETPIE Cloud
+            client.publish("@shadow/data/update", jsonBuffer);
+            client.publish("@msg/data", jsonBuffer);
+            Serial.print("Published to NETPIE: ");
+            Serial.println(jsonBuffer);
+          }
         } else {
           Serial.println("JSON Parse Error from STM32 Data");
         }
       }
-      rxBuffer = "";  // Clear Buffer
+      rxBuffer = ""; // Clear Buffer
     } else {
       rxBuffer += inChar;
     }
@@ -111,36 +119,36 @@ void loop() {
 
   // === FOR TESTING SEND MOCK DATA TO (DELETE LATER) ===
 
-  // Send data every 1 sec
-  unsigned long now = millis();
-  if (now - lastMsg > 1000) {
-    lastMsg = now;
+  // // Send data every 1 sec
+  // unsigned long now = millis();
+  // if (now - lastMsg > 1000) {
+  //   lastMsg = now;
 
-    // Create mock data
-    // Random Joystick X, Y between 0 - 4095
-    int mock_x = random(0, 4096);
-    int mock_y = random(0, 4096);
+  //   // Create mock data
+  //   // Random Joystick X, Y between 0 - 4095
+  //   int mock_x = random(0, 4096);
+  //   int mock_y = random(0, 4096);
 
-    // Random button status (0 / 1)
-    int mock_btn = random(0, 2);
+  //   // Random button status (0 / 1)
+  //   int mock_btn = random(0, 2);
 
-    // create JSON Document
-    StaticJsonDocument<256> netpieDoc;
-    JsonObject data = netpieDoc.createNestedObject("data");
+  //   // create JSON Document
+  //   StaticJsonDocument<256> netpieDoc;
+  //   JsonObject data = netpieDoc.createNestedObject("data");
 
-    data["btn"] = mock_btn;
-    data["joy_x"] = mock_x;
-    data["joy_y"] = mock_y;
-    data["status"] = "mock_testing";
+  //   data["btn"] = mock_btn;
+  //   data["joy_x"] = mock_x;
+  //   data["joy_y"] = mock_y;
+  //   data["status"] = "mock_testing";
 
-    char jsonBuffer[512];
-    serializeJson(netpieDoc, jsonBuffer);
+  //   char jsonBuffer[512];
+  //   serializeJson(netpieDoc, jsonBuffer);
 
-    // Publish to Device Shadow of NETPIE
-    client.publish("@shadow/data/update", jsonBuffer);
-    client.publish("@msg/data", jsonBuffer);
+  //   // Publish to Device Shadow of NETPIE
+  //   client.publish("@shadow/data/update", jsonBuffer);
+  //   client.publish("@msg/data", jsonBuffer);
 
-    Serial.print("Sent Mock Data to NETPIE: ");
-    Serial.println(jsonBuffer);
-  }
+  //   Serial.print("Sent Mock Data to NETPIE: ");
+  //   Serial.println(jsonBuffer);
+  // }
 }
