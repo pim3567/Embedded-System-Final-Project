@@ -1,23 +1,43 @@
 "use client";
 
+import Link from "next/link";
 import { useSensorSocket } from "@/hooks/useSensorSocket";
+import type { SensorPayload } from "@/types/sensor";
+import { SensorCard } from "./SensorCard";
+import { SensorDataViewer } from "./SensorDataViewer";
 
 export default function SensorDashboard() {
   const { status, error, sensorData } = useSensorSocket();
+  const payload =
+    typeof sensorData === "object" && sensorData !== null
+      ? (sensorData as SensorPayload)
+      : null;
 
   return (
-    <main>
-      <h1>Sensor Dashboard</h1>
+    <main className="shell sensor-shell">
+      <header className="page-header">
+        <h1 className="page-title">Sensor Dashboard</h1>
+        <Link className="button" href="/">Home</Link>
+      </header>
 
-      <p>Connection: {status}</p>
+      <section className="connection-panel">
+        <div>
+          <span className="stat-label">Socket Status</span>
+          <strong className={`connection-status ${status}`}>{status}</strong>
+        </div>
+        {error && <p className="connection-error">{error}</p>}
+      </section>
 
-      {error && <p>{error}</p>}
+      <section className="sensor-grid" aria-label="Known sensor values">
+        <SensorCard label="Joystick X" value={payload?.joy_x} />
+        <SensorCard label="Joystick Y" value={payload?.joy_y} />
+        <SensorCard label="Joystick / Board Button" value={payload?.btn} />
+        {payload?.status !== undefined && (
+          <SensorCard label="Status" value={payload.status} />
+        )}
+      </section>
 
-      <h2>Latest Sensor Data</h2>
-
-      <pre>
-        {JSON.stringify(sensorData, null, 2)}
-      </pre>
+      <SensorDataViewer sensorData={sensorData} />
     </main>
   );
 }
