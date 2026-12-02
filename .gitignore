@@ -42,3 +42,8 @@ coverage/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Next.js build output
+.next/
+frontend/.next/
+frontend/personal_note/
