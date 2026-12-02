@@ -427,6 +427,141 @@ button {
   word-break: break-word;
 }
 
+.joystick-shell {
+  justify-content: flex-start;
+}
+
+.joystick-layout {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) 320px;
+  gap: 24px;
+  align-items: start;
+}
+
+.joystick-main {
+  min-width: 0;
+}
+
+.joystick-grid {
+  width: 100%;
+  max-width: 680px;
+}
+
+.joystick-feedback {
+  max-width: 680px;
+  min-height: 48px;
+  display: flex;
+  justify-content: space-between;
+  gap: 12px;
+  margin: 14px auto 0;
+  color: var(--muted);
+  text-align: center;
+}
+
+.joystick-feedback strong,
+.confirmation strong {
+  color: var(--text);
+}
+
+.confirmation {
+  max-width: 680px;
+  margin: 10px auto 0;
+  border: 1px solid var(--green);
+  border-radius: 6px;
+  background: rgba(41, 201, 107, 0.12);
+  padding: 12px;
+  text-align: center;
+}
+
+.joystick-controls {
+  display: grid;
+  gap: 12px;
+}
+
+.joystick-status,
+.joystick-values,
+.calibration-panel {
+  border: 1px solid var(--line);
+  border-radius: 8px;
+  background: var(--panel);
+  padding: 16px;
+}
+
+.joystick-values {
+  display: grid;
+  grid-template-columns: repeat(3, minmax(0, 1fr));
+  gap: 8px;
+}
+
+.joystick-values div {
+  min-width: 0;
+  text-align: center;
+}
+
+.joystick-values span {
+  display: block;
+  color: var(--muted);
+  font-size: 0.72rem;
+  font-weight: 800;
+  text-transform: uppercase;
+}
+
+.joystick-values strong {
+  display: block;
+  margin-top: 5px;
+  font-size: 1.05rem;
+  overflow-wrap: anywhere;
+}
+
+.calibration-panel h2 {
+  margin: 0 0 12px;
+  font-size: 1rem;
+  text-transform: uppercase;
+}
+
+.calibration-panel label {
+  display: grid;
+  grid-template-columns: 1fr 100px;
+  align-items: center;
+  gap: 8px;
+  margin: 10px 0;
+  color: var(--muted);
+  font-size: 0.82rem;
+  font-weight: 800;
+}
+
+.calibration-panel input[type="number"],
+.calibration-panel input[type="range"] {
+  width: 100%;
+}
+
+.calibration-panel input[type="number"] {
+  min-height: 38px;
+  border: 1px solid var(--line);
+  border-radius: 5px;
+  background: #1d1d1d;
+  color: var(--text);
+  padding: 6px 8px;
+}
+
+.calibration-panel label strong {
+  grid-column: 2;
+  color: var(--text);
+  text-align: right;
+}
+
+.calibration-panel .axis-toggle {
+  grid-template-columns: 20px 1fr;
+  cursor: pointer;
+}
+
+.calibration-panel .button {
+  width: 100%;
+  min-width: 0;
+  min-height: 44px;
+  margin-top: 8px;
+}
+
 @media (max-width: 700px) {
   .shell {
     width: min(100% - 24px, 1120px);
@@ -470,5 +605,17 @@ button {
 
   .sensor-grid {
     grid-template-columns: repeat(2, minmax(0, 1fr));
+  }
+
+  .joystick-layout {
+    grid-template-columns: 1fr;
+  }
+
+  .joystick-controls {
+    order: -1;
+  }
+
+  .joystick-feedback {
+    flex-direction: column;
   }
 }
