@@ -51,8 +51,8 @@ UART_HandleTypeDef huart2;
 volatile uint32_t last_pressed_sw = 0;
 uint8_t sw_state = 0;
 
-// led
-volatile uint8_t color_state = 0;
+// led;
+volatile uint8_t color_state = 0; //0=idle 1=red 2=yellow 3=blue 4=green
 
 // joy stick
 uint32_t val_x = 0;
@@ -60,8 +60,8 @@ uint32_t val_y = 0;
 uint8_t btn_state = 0;
 uint32_t last_pressed_joy = 0;
 
-// receiving data
-volatile uint8_t rx_data[1];
+// receiving led data
+volatile uint8_t rx_data[12]; //{"color": 0}
 volatile uint8_t wr_idx = 0;
 volatile char text[32];
 
@@ -117,7 +117,11 @@ int main(void)
   MX_ADC1_Init();
   MX_USART1_UART_Init();
   /* USER CODE BEGIN 2 */
-  HAL_UART_Receive_IT(&huart2, rx_data, 1);
+  HAL_UART_Receive_IT(&huart2, rx_data, 12);
+
+  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET); //Red
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_RESET); //Green
+  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_RESET); //Blue
   /* USER CODE END 2 */
 
   /* Infinite loop */
@@ -164,7 +168,7 @@ int main(void)
 		  btn_state = 0;
 	  }
 
-	  // check switch
+	  // ---- check switch ----
 	  if (HAL_GPIO_ReadPin(GPIOC, GPIO_PIN_0)==GPIO_PIN_RESET) {
 		  sw_state = 1;
 	  }
@@ -173,11 +177,34 @@ int main(void)
 	  }
 
 	  // Send data
-	  // the commented one below includes switch and led color
-	  //int len = sprintf(buf, "{\"btn\":%u,\"x\":%lu,\"y\":%lu, \"sw\":%u, \"color\":%u}\r\n", btn_state, val_x, val_y, sw_state, color_state);
-	  int len = sprintf(buf, "{\"btn\":%u,\"x\":%lu,\"y\":%lu}\r\n", btn_state, val_x, val_y);
+	  int len = sprintf(buf, "{\"btn\":%u,\"x\":%lu,\"y\":%lu, \"sw\":%u}\r\n", btn_state, val_x, val_y, sw_state);
 	  HAL_UART_Transmit(&huart1, (uint8_t*)buf, len, 100); // my serial
 	  HAL_UART_Transmit(&huart2, (uint8_t*)buf, len, 100); // nodemcu
+
+	  // led color
+	  switch (color_state) { //0=idle 1=red 2=yellow 3=blue 4=green
+	  	  case 0:
+	  		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_RESET); //Red
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_RESET); //Green
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_RESET); //Blue
+	  		  break;
+	  	  case 1:
+	  		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET); //Red
+	  		  break;
+	  	  case 2:
+	  		  HAL_GPIO_WritePin(GPIOA, GPIO_PIN_8, GPIO_PIN_SET); //Red
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_SET); //Green
+	  		  break;
+	  	  case 3:
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_4, GPIO_PIN_SET); //Blue
+	  		  break;
+	  	  case 4:
+	  		  HAL_GPIO_WritePin(GPIOB, GPIO_PIN_10, GPIO_PIN_SET); //Green
+	  		  break;
+	  	  default:
+	  		  break;
+	  }
+
     /* USER CODE END WHILE */
 
     /* USER CODE BEGIN 3 */
@@ -418,6 +445,17 @@ static void MX_GPIO_Init(void)
 }
 
 /* USER CODE BEGIN 4 */
+void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart){
+	if (huart->Instance == USART2) {
+		if (rx_data[0] == '{' && rx_data[11] == '}') { // {"color": 0}
+			if (rx_data[10] >= '0' && rx_data[10] <= '4') {
+				color_state = rx_data[10] - '0';
+			}
+		}
+	}
+	HAL_UART_Receive_IT(&huart2, rx_data, 12);
+}
+/*
 void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
     if (GPIO_Pin == GPIO_PIN_0) {
     	uint32_t now = HAL_GetTick();
@@ -462,23 +500,7 @@ void HAL_GPIO_EXTI_Callback(uint16_t GPIO_Pin) {
 			}
     	}
     }
-}
-
-void HAL_UART_RxCpltCallback(UART_HandleTypeDef *huart){
-	if (huart->Instance == USART2) {
-		if (rx_data[0] == '\n') {
-			text[wr_idx++] = '\0';
-			char msg[32];
-			int len = sprintf(msg, "%s\r\n", text);
-			HAL_UART_Transmit(&huart1, (uint8_t*)msg, len, 100);
-			wr_idx = 0;
-		}
-		else if (rx_data[0] != '\r') {
-			text[wr_idx++] = rx_data[0];
-		}
-	}
-	HAL_UART_Receive_IT(&huart2, rx_data, 1);
-}
+} */
 /* USER CODE END 4 */
 
 /**
