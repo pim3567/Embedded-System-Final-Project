@@ -22,6 +22,9 @@ Release/
 *.d
 *.map
 
+# NodeMCU
+*config.h
+
 # Web/backend generated files
 node_modules/
 dist/
@@ -39,3 +42,9 @@ coverage/
 # Operating system files
 .DS_Store
 Thumbs.db
+
+# Next.js build output
+.next/
+AGeNTS.md
+frontend/.next/
+frontend/personal_note/
