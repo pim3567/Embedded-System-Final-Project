@@ -28,7 +28,7 @@ void callback(char *topic, byte *payload, unsigned int length) {
   Serial.println(message);
 
   // Forward message from cloud to STM32
-  Serial2.println(message);
+  Serial2.print(message);
 }
 
 void reconnect() {
@@ -79,8 +79,8 @@ void loop() {
     if (inChar == '\n') {
       rxBuffer.trim();
       if (rxBuffer.length() > 0) {
-        Serial.print("Received from STM32: ");
-        Serial.println(rxBuffer);
+        // Serial.print("Received from STM32: ");
+        // Serial.println(rxBuffer);
 
         StaticJsonDocument<256> doc;
         DeserializationError error = deserializeJson(doc, rxBuffer);
@@ -96,13 +96,14 @@ void loop() {
             data["btn"] = doc["btn"];
             data["joy_x"] = doc["x"];
             data["joy_y"] = doc["y"];
+            data["sw"] = doc["sw"];
             data["status"] = "on";
 
             char jsonBuffer[512];
             serializeJson(netpieDoc, jsonBuffer);
 
             // Publish data to NETPIE Cloud
-            client.publish("@shadow/data/update", jsonBuffer);
+            // client.publish("@shadow/data/update", jsonBuffer);
             client.publish("@msg/data", jsonBuffer);
             Serial.print("Published to NETPIE: ");
             Serial.println(jsonBuffer);
