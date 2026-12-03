@@ -1,6 +1,7 @@
 "use client";
 
 import { useEffect, useRef } from "react";
+import { useDebouncedButtons } from "@/hooks/useDebouncedButtons";
 import { useSensorSocket } from "@/hooks/useSensorSocket";
 import {
   deriveJoystickDirection,
@@ -15,18 +16,27 @@ export function useJoystick(
   onConfirmed: () => void,
 ) {
   const { sensorData } = useSensorSocket();
+  const { joystickSwitchPressed } = useDebouncedButtons();
   const payload =
     typeof sensorData === "object" && sensorData !== null
       ? (sensorData as SensorPayload)
       : null;
 
   const lastDirection = useRef<JoystickDirection | null>(null);
-  const wasPressed = useRef(false);
+  const switchArmed = useRef(false);
 
   useEffect(() => {
+    const joyX =
+      typeof payload?.x === "number"
+        ? payload.x
+        : payload?.joy_x;
+    const joyY =
+      typeof payload?.y === "number"
+        ? payload.y
+        : payload?.joy_y;
     const direction = deriveJoystickDirection(
-      payload?.joy_x,
-      payload?.joy_y,
+      joyX,
+      joyY,
       calibration,
     );
 
@@ -37,20 +47,27 @@ export function useJoystick(
       }
     }
 
-    const buttonValue = payload?.btn;
-    const isPressed =
-      buttonValue === true ||
-      buttonValue === 1;
+  }, [sensorData, calibration, onDirection, onConfirmed]);
 
-    if (isPressed && !wasPressed.current) {
+  useEffect(() => {
+    if (joystickSwitchPressed === false) {
+      switchArmed.current = true;
+    } else if (joystickSwitchPressed === true && switchArmed.current) {
+      switchArmed.current = false;
       onConfirmed();
     }
-    wasPressed.current = isPressed;
-  }, [payload?.joy_x, payload?.joy_y, payload?.btn, calibration, onDirection, onConfirmed]);
+  }, [joystickSwitchPressed, onConfirmed]);
 
   return {
-    joyX: payload?.joy_x ?? null,
-    joyY: payload?.joy_y ?? null,
-    button: payload?.btn ?? null,
+    joyX:
+      typeof payload?.x === "number"
+        ? payload.x
+        : payload?.joy_x ?? null,
+    joyY:
+      typeof payload?.y === "number"
+        ? payload.y
+        : payload?.joy_y ?? null,
+    boardButton: payload?.btn ?? null,
+    joystickSwitch: payload?.sw ?? null,
   };
 }

@@ -6,7 +6,7 @@
   --text: #f7f7f7;
   --muted: #b8b8b8;
   --red: #ff4b4b;
-  --yellow: #ffd900;
+  --purple: #a855f7;
   --blue: #4c8cff;
   --green: #29c96b;
 }
@@ -56,7 +56,7 @@ button {
 }
 
 .brand-accent {
-  color: var(--yellow);
+  color: var(--purple);
 }
 
 .menu-actions,
@@ -241,7 +241,7 @@ button {
 }
 
 .color-choice.red { background: var(--red); }
-.color-choice.yellow { background: var(--yellow); color: #242424; text-shadow: none; }
+.color-choice.purple { background: var(--purple); }
 .color-choice.blue { background: var(--blue); }
 .color-choice.green { background: var(--green); }
 
@@ -255,6 +255,35 @@ button {
 
 .color-choice:not(.selected) {
   opacity: 0.58;
+}
+
+@keyframes answer-feedback-pulse {
+  0% {
+    transform: scale(1.035);
+    filter: brightness(1);
+  }
+  45% {
+    transform: scale(1.12);
+    filter: brightness(1.4);
+  }
+  100% {
+    transform: scale(1.035);
+    filter: brightness(1);
+  }
+}
+
+.color-choice.answer-feedback-correct {
+  outline: 3px solid #7dffae;
+  outline-offset: 4px;
+  box-shadow: 0 0 32px rgba(125, 255, 174, 0.85);
+  animation: answer-feedback-pulse 420ms ease-out;
+}
+
+.color-choice.answer-feedback-incorrect {
+  outline: 3px solid #ff7777;
+  outline-offset: 4px;
+  box-shadow: 0 0 32px rgba(255, 80, 80, 0.85);
+  animation: answer-feedback-pulse 420ms ease-out;
 }
 
 .overlay {
@@ -560,6 +589,31 @@ button {
   min-width: 0;
   min-height: 44px;
   margin-top: 8px;
+}
+
+.selected-action {
+  opacity: 1 !important;
+  transform: scale(1.035);
+  border-color: white !important;
+  box-shadow: 0 0 24px rgba(255, 255, 255, 0.24);
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.switch.selected-action {
+  outline: 2px solid white;
+  outline-offset: 3px;
+}
+
+.game-phase {
+  width: fit-content;
+  margin: 18px auto 0;
+  border: 1px solid var(--line);
+  border-radius: 6px;
+  background: var(--panel);
+  padding: 10px 16px;
+  color: var(--muted);
+  text-align: center;
 }
 
 @media (max-width: 700px) {

@@ -4,7 +4,7 @@ import type { GridPosition } from "@/lib/joystick";
 
 const choices = [
   { position: "A", color: "red", label: "A / Red" },
-  { position: "B", color: "yellow", label: "B / Yellow" },
+  { position: "B", color: "purple", label: "B / Purple" },
   { position: "C", color: "blue", label: "C / Blue" },
   { position: "D", color: "green", label: "D / Green" },
 ] as const;

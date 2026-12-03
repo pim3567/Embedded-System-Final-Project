@@ -45,5 +45,6 @@ Thumbs.db
 
 # Next.js build output
 .next/
+AGeNTS.md
 frontend/.next/
 frontend/personal_note/

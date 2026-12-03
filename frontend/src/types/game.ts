@@ -1,2 +1,2 @@
 export type GameStatus = "playing" | "paused" | "gameover";
-export type GameColor = "red" | "yellow" | "blue" | "green";
+export type GameColor = "red" | "purple" | "blue" | "green";

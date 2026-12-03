@@ -19,8 +19,26 @@ export default function JoystickTester() {
   const [lastDirection, setLastDirection] = useState<JoystickDirection | null>(null);
   const [calibration, setCalibration] = useState(DEFAULT_JOYSTICK_CALIBRATION);
 
+  useEffect(() => {
+    const saved = window.localStorage.getItem("joystick-calibration");
+    if (!saved) return;
+    try {
+      const parsed = JSON.parse(saved) as Partial<typeof DEFAULT_JOYSTICK_CALIBRATION>;
+      setCalibration((current) => ({ ...current, ...parsed }));
+    } catch {
+      window.localStorage.removeItem("joystick-calibration");
+    }
+  }, []);
+
+  useEffect(() => {
+    window.localStorage.setItem(
+      "joystick-calibration",
+      JSON.stringify(calibration),
+    );
+  }, [calibration]);
+
   const labels: Record<GridPosition, string> = useMemo(
-    () => ({ A: "A / Red", B: "B / Yellow", C: "C / Blue", D: "D / Green" }),
+    () => ({ A: "A / Red", B: "B / Purple", C: "C / Blue", D: "D / Green" }),
     [],
   );
 
@@ -33,7 +51,7 @@ export default function JoystickTester() {
     setConfirmed(`Confirmed ${labels[selected]}`);
   }, [labels, selected]);
 
-  const { joyX, joyY, button } = useJoystick(
+  const { joyX, joyY, boardButton, joystickSwitch } = useJoystick(
     calibration,
     handleDirection,
     handleConfirmed,
@@ -97,7 +115,8 @@ export default function JoystickTester() {
           <div className="joystick-values">
             <div><span>Joy X</span><strong>{joyX ?? "No data"}</strong></div>
             <div><span>Joy Y</span><strong>{joyY ?? "No data"}</strong></div>
-            <div><span>Switch</span><strong>{String(button ?? "No data")}</strong></div>
+            <div><span>Board btn / Hint</span><strong>{String(boardButton ?? "No data")}</strong></div>
+            <div><span>Joystick sw / Confirm</span><strong>{String(joystickSwitch ?? "No data")}</strong></div>
           </div>
 
           <section className="calibration-panel">
@@ -133,6 +152,11 @@ export default function JoystickTester() {
               <input type="checkbox" checked={calibration.invertY}
                 onChange={(event) => setCalibration((current) => ({ ...current, invertY: event.target.checked }))} />
               Invert Y
+            </label>
+            <label className="axis-toggle">
+              <input type="checkbox" checked={calibration.swapAxes}
+                onChange={(event) => setCalibration((current) => ({ ...current, swapAxes: event.target.checked }))} />
+              Swap X / Y
             </label>
             <button type="button" className="button" onClick={() => setCalibration(DEFAULT_JOYSTICK_CALIBRATION)}>
               Reset Calibration

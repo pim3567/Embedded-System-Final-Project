@@ -29,9 +29,10 @@ export default function SensorDashboard() {
       </section>
 
       <section className="sensor-grid" aria-label="Known sensor values">
-        <SensorCard label="Joystick X" value={payload?.joy_x} />
-        <SensorCard label="Joystick Y" value={payload?.joy_y} />
-        <SensorCard label="Joystick / Board Button" value={payload?.btn} />
+        <SensorCard label="Joystick X" value={payload?.x ?? payload?.joy_x} />
+        <SensorCard label="Joystick Y" value={payload?.y ?? payload?.joy_y} />
+        <SensorCard label="Board Button (Hint)" value={payload?.btn} />
+        <SensorCard label="Joystick Switch (Confirm)" value={payload?.sw} />
         {payload?.status !== undefined && (
           <SensorCard label="Status" value={payload.status} />
         )}

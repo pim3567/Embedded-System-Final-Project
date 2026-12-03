@@ -7,6 +7,7 @@ export type JoystickCalibration = {
   deadZoneY: number;
   invertX: boolean;
   invertY: boolean;
+  swapAxes: boolean;
 };
 
 export type GridPosition = "A" | "B" | "C" | "D";
@@ -16,8 +17,9 @@ export const DEFAULT_JOYSTICK_CALIBRATION: JoystickCalibration = {
   centerY: 2048,
   deadZoneX: 600,
   deadZoneY: 600,
-  invertX: false,
+  invertX: true,
   invertY: false,
+  swapAxes: true,
 };
 
 export function deriveJoystickDirection(
@@ -29,16 +31,33 @@ export function deriveJoystickDirection(
     return null;
   }
 
-  const offsetX = (x - calibration.centerX) * (calibration.invertX ? -1 : 1);
-  const offsetY = (y - calibration.centerY) * (calibration.invertY ? -1 : 1);
+  const effectiveX = calibration.swapAxes ? y : x;
+  const effectiveY = calibration.swapAxes ? x : y;
+  const effectiveCenterX = calibration.swapAxes
+    ? calibration.centerY
+    : calibration.centerX;
+  const effectiveCenterY = calibration.swapAxes
+    ? calibration.centerX
+    : calibration.centerY;
+  const effectiveDeadZoneX = calibration.swapAxes
+    ? calibration.deadZoneY
+    : calibration.deadZoneX;
+  const effectiveDeadZoneY = calibration.swapAxes
+    ? calibration.deadZoneX
+    : calibration.deadZoneY;
+
+  const offsetX =
+    (effectiveX - effectiveCenterX) * (calibration.invertX ? -1 : 1);
+  const offsetY =
+    (effectiveY - effectiveCenterY) * (calibration.invertY ? -1 : 1);
   const absX = Math.abs(offsetX);
   const absY = Math.abs(offsetY);
 
-  if (absX >= absY && absX > calibration.deadZoneX) {
+  if (absX >= absY && absX > effectiveDeadZoneX) {
     return offsetX < 0 ? "left" : "right";
   }
 
-  if (absY > absX && absY > calibration.deadZoneY) {
+  if (absY > absX && absY > effectiveDeadZoneY) {
     return offsetY < 0 ? "up" : "down";
   }
 
