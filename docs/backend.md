@@ -1,4 +1,4 @@
-# 🚀 Real-time IoT Wi-Fi Bridge Backend Service
+# Real-time IoT Wi-Fi Bridge Backend Service
 
 This repository contains the Node.js Backend Service for the Wi-Fi Bridge System. It acts as an intermediary bridge between **NETPIE 2020 Cloud (MQTT)** and the **Web Frontend (WebSockets)**, providing real-time bi-directional telemetry data streaming and command forwarding.
 
@@ -7,20 +7,15 @@ This repository contains the Node.js Backend Service for the Wi-Fi Bridge System
 ## 🏗️ Architecture & Communication Flow
 
 ```text
-[ STM32 NUCLEO ] ──(UART 115200)──> [ ESP32-S3 Bridge ]
-                                             │
-                                     (MQTT / NETPIE Cloud)
-                                             │
-                                             ▼
-                                   [ Node.js Backend ]
-                                             │
-                                    (WebSockets / Socket.io)
-                                             │
-                                             ▼
-                                     [ Web Frontend ]
+STM32 ──UART telemetry──> ESP32-S3 ──MQTT @msg/data──> NETPIE ──MQTT──> Backend
+STM32 <──UART command──── ESP32-S3 <──MQTT @msg/cmd──── NETPIE <──MQTT── Backend
+                                                             │
+                                        Socket.IO sensor_update / send_command
+                                                             │
+                                                         Frontend
 ```
 
-- **Inbound Data (Telemetry):** ESP32 publishes sensor data to NETPIE (`@shadow/data/update`), and NETPIE broadcasts event updates via `@shadow/data/updated` to this Backend Service.
+- **Inbound Data (Telemetry):** ESP32 publishes sensor data to NETPIE topic `@msg/data`; the backend subscribes to this topic and emits `sensor_update` over Socket.IO.
 - **Outbound Commands (Control):** Frontend sends WebSocket events (`send_command`), which Backend forwards to NETPIE MQTT topic `@msg/cmd` to control STM32/ESP32.
 
 ---
@@ -32,6 +27,7 @@ This repository contains the Node.js Backend Service for the Wi-Fi Bridge System
 Clone the repository and install the required dependencies:
 
 ```bash
+cd backend
 npm install
 ```
 
@@ -102,7 +98,7 @@ const socket = io("http://localhost:4000");
 
 socket.on("sensor_update", (data) => {
   console.log("Device data:", data);
-  // Update state/UI using data.btn, data.joy_x, and data.joy_y.
+  // Update state/UI using data.btn, data.joy_x, data.joy_y, and data.sw.
 });
 ```
 
@@ -110,10 +106,11 @@ socket.on("sensor_update", (data) => {
 
 | Field    | Type     | Range / Options              | Description                                         |
 | :------- | :------- | :--------------------------- | :-------------------------------------------------- |
-| `btn`    | `Number` | `0` or `1`                   | Button state from STM32 (1 = Pressed, 0 = Released) |
+| `btn`    | `Number` | `0` or `1`                   | Button signal used by the game for the hint hold |
 | `joy_x`  | `Number` | `0` - `4095`                 | Joystick X-axis coordinate (12-bit ADC)             |
 | `joy_y`  | `Number` | `0` - `4095`                 | Joystick Y-axis coordinate (12-bit ADC)             |
-| `status` | `String` | `"online"`, `"mock_testing"` | Hardware bridge status indicator                    |
+| `sw`     | `Number` | `0` or `1`                   | Switch signal used by the game to confirm |
+| `status` | `String` | `"on"`                       | Hardware bridge status indicator                    |
 
 ---
 
@@ -126,11 +123,8 @@ Emit `send_command` event to push control commands down to the hardware (e.g., c
 #### Payload Example:
 
 ```javascript
-// Object payload
-socket.emit("send_command", { led: "ON", color: "RED" });
-
-// Plain string payload
-socket.emit("send_command", "LED_OFF");
+// Set the RGB LED: 0=off, 1=red, 2=purple, 3=blue, 4=green
+socket.emit("send_command", { color: 2 });
 ```
 
 ---
@@ -138,9 +132,9 @@ socket.emit("send_command", "LED_OFF");
 ## 📂 Directory Structure
 
 ```text
-.
-├── server.js          # Main entry point for Express & Socket.io server
-├── .env               # Environment configuration (secrets & keys)
-├── package.json       # Project dependencies & scripts
-└── README.md          # Backend documentation
+backend/
+├── server.js          # Express, Socket.IO, and MQTT bridge
+├── .env.example       # Environment variable template
+├── package.json       # Project dependencies and scripts
+└── package-lock.json  # Locked dependency versions
 ```

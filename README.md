@@ -1,80 +1,52 @@
 # Embedded System Final Project
 
-An IoT system that uses an STM32 to read a button and joystick, control an RGB LED, and communicate with a NodeMCU connected to NETPIE Cloud. A website displays device data and supports a simple game.
+A sensor-controlled color-memory game built around an STM32 NUCLEO-F411RE, an ESP32-S3 Wi-Fi bridge, a Node.js backend, and a Next.js web frontend. The player watches a sequence on the STM32 RGB LED, then repeats it using the joystick.
 
-This document describes a **proposed architecture for a team of three**. The repository currently contains a starter folder structure, with no runnable firmware or application. The game rules have not been finalized.
-
-## 1. Scope and Hardware
-
-| Component | Role |
-| --- | --- |
-| STM32 NUCLEO-F411RE | Read inputs, process data, control outputs, and communicate over UART |
-| NodeMCU (ESP8266) | Exchange UART messages and connect to Wi-Fi and NETPIE over MQTT |
-| KY-004 Key switch | Button input |
-| KY-023 Joystick | X/Y axis inputs and an optional joystick button input |
-| KY-016 RGB LED | Color output or game status indicator |
-
-**Wi-Fi board: NodeMCU (ESP8266).** Select the board configuration and pinout that match the physical board.
-
-## 2. System Architecture
-
-### Target System: Web Game
+## System Architecture
 
 ```mermaid
 flowchart LR
-    INPUT["KY-004 / KY-023"] --> STM["STM32"]
-    STM --> LED["KY-016 RGB LED"]
-    STM <-->|UART| WIFI["NodeMCU"]
-    WIFI <-->|MQTT over TLS| CLOUD["NETPIE"]
-    CLOUD <-->|MQTT over TLS| API["Backend"]
-    API <-->|Read / Write| DB[(Database)]
-    WEB["Web frontend"] <-->|HTTPS REST API| API
-    API -->|WebSocket: live events| WEB
+    SENSORS["Joystick axes and switches"] --> STM["STM32 NUCLEO-F411RE"]
+    STM -->|UART JSON telemetry| ESP["ESP32-S3"]
+    ESP -->|MQTT @msg/data| CLOUD["NETPIE"]
+    CLOUD -->|MQTT| API["Node.js backend"]
+    API -->|Socket.IO sensor_update| WEB["Next.js frontend"]
+    WEB -->|Socket.IO send_command| API
+    API -->|MQTT @msg/cmd| CLOUD
+    CLOUD -->|MQTT| ESP
+    ESP -->|UART color command| STM
+    STM --> LED["RGB LED"]
 ```
 
-NETPIE handles communication with the device, while the team's backend handles data storage. The website calls the backend API, so NETPIE credentials do not need to be stored in the browser.
+The STM32 samples the joystick axes and switches and controls the RGB LED. The ESP32-S3 bridges the STM32's UART messages to NETPIE MQTT. The backend relays telemetry to the frontend over Socket.IO and forwards color commands in the reverse direction. The frontend handles the game rules and score locally; this implementation does not store scores in a backend database.
 
-### Alternative for an Initial Monitoring Milestone
+## Repository Layout
 
 ```text
-STM32 → NodeMCU → NETPIE Device Shadow → Web frontend
+firmware/
+  stm32/Project/         STM32CubeIDE project and input/LED firmware
+  esp32/                 ESP32-S3 UART-to-NETPIE bridge
+backend/                 Express, Socket.IO, and NETPIE MQTT service
+frontend/                Next.js color-memory game and sensor UI
+docs/
+  backend.md             Backend setup and Socket.IO events
+  esp32.md               ESP32 setup, wiring, and message flow
+  gameplay.md            Game rules and sensor-driven controls
+  protocol-examples.md   Current UART, MQTT, and Socket.IO payloads
 ```
 
-## 3. Team Responsibilities
+## Getting Started
 
-| Member | Area | Suggested Tools | Deliverables |
-| --- | --- | --- | --- |
-| Member 1 | `firmware/stm32/` and wiring | STM32CubeIDE / CubeMX, C, HAL | Input readings, LED control, button debouncing, UART communication, and timing on the device |
-| Member 2 | `firmware/nodemcu/` and NETPIE connectivity | Arduino IDE or PlatformIO, C/C++ | Wi-Fi/MQTT connectivity, UART ↔ MQTT message handling, Shadow updates, and reconnection |
-| Member 3 (you) | `frontend/`, `backend/`, and data storage | React + Vite and Node.js + Express are suggested; choose a database when backend development starts | Web game, live device status, game-session APIs, score validation, and leaderboard |
+1. Configure and flash the STM32CubeIDE project in `firmware/stm32/Project`.
+2. Copy `firmware/esp32/config.h.example` to `firmware/esp32/config.h`, set the Wi-Fi and NETPIE credentials, then flash `firmware/esp32/esp32.ino`.
+3. Configure and start the backend as described in [Backend Setup](docs/backend.md).
+4. In `frontend/`, install dependencies with `npm install`, set `NEXT_PUBLIC_SOCKET_URL` (see `.env.example`), and run `npm run dev`.
 
-## 4. Folder Structure
+The frontend defaults to `http://localhost:4000` for the backend. Start and configure all device, cloud, backend, and frontend components for hardware gameplay. The web color buttons are also available for selecting answers.
 
-```text
-Embedded-System-Final-Project/
-├── README.md
-├── .gitignore
-├── firmware/
-│   ├── stm32/                 # Member 1: CubeIDE project (.ioc, Core/, Drivers/, etc.)
-│   └── nodemcu/               # Member 2: ESP8266; choose Arduino or PlatformIO
-├── frontend/                  # Member 3: Web game, device data, and leaderboard
-├── backend/                   # Member 3: API, MQTT client, and data storage
-└── docs/
-    └── protocol-examples.md   # UART / MQTT examples for discussion and experiments
-```
+## Documentation
 
-Choose the database and organize data storage when backend development starts. Add application subfolders and tests later as needed.
-
-## 5. Data Communication Examples
-
-See [Protocol Examples](docs/protocol-examples.md) for UART communication between the STM32 and ESP8266, MQTT communication through NETPIE, and sample JSON payloads and topics.
-
-These are **examples only, not the team's final protocol specification**. Agree on the message formats before integrating the actual system.
-
-## References
-
-- [NETPIE 2020 with NodeMCU — Connecting an ESP8266 to NETPIE (Thai)](https://netpie.io/tutorials/th/NETPIE2020withNodeMCU)
-- [NETPIE documentation](https://docs.netpie.io/)
-- [NETPIE REST API](https://docs.netpie.io/en/device-api.html)
-- [NETPIE MQTT topics](https://docs.netpie.io/en/mqtt-api.html)
-- [NETPIE Device Shadow / Schema](https://docs.netpie.io/en/device-config.html)
+- [How to Play with the Sensors](docs/gameplay.md)
+- [Current Data Protocol](docs/protocol-examples.md)
+- [ESP32-S3 Bridge Setup](docs/esp32.md)
+- [Backend Setup and Socket.IO API](docs/backend.md)

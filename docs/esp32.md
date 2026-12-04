@@ -1,4 +1,4 @@
-# 📡 ESP32-S3 Wi-Fi Bridge Firmware
+# ESP32-S3 Wi-Fi Bridge Firmware
 
 This repository contains the Arduino/C++ firmware for **ESP32-S3 (NodeMCU-32S / N16R8)**. It functions as an IoT gateway bridge between the **STM32 NUCLEO-F411RE** (via UART) and **NETPIE 2020 Cloud** (via MQTT over Wi-Fi).
 
@@ -7,22 +7,22 @@ This repository contains the Arduino/C++ firmware for **ESP32-S3 (NodeMCU-32S / 
 ## 🌟 Key Features
 
 1. **Wi-Fi Connectivity:** Auto-reconnects to configured Wi-Fi Hotspot.
-2. **NETPIE 2020 MQTT Client:** Publishes telemetry data to Device Shadow and subscribes to incoming cloud commands.
+2. **NETPIE 2020 MQTT Client:** Publishes telemetry to `@msg/data` and subscribes to incoming commands on `@msg/cmd`.
 3. **Hardware UART Interfacing (Serial2):** Reads raw JSON string from STM32, validates/parses JSON payload, and passes parsed telemetry to the Cloud.
 4. **Cloud-to-Board Forwarding:** Forwards incoming commands from NETPIE topic `@msg/cmd` to STM32 via `Serial2`.
-5. **Non-blocking Loop:** Efficient event-loop execution to maintain real-time telemetry streaming and steady MQTT heartbeat.
+5. **Periodic Telemetry:** Publishes valid sensor data at a 300 ms interval while connected.
 
 ---
 
 ## 🔌 Hardware Wiring Guide
 
-Connect **ESP32-S3** to **STM32 NUCLEO-F411RE** using Hardware Serial2 pins as shown below:
+Connect the ESP32-S3 to the STM32 NUCLEO-F411RE using `Serial2` and USART1:
 
 | ESP32-S3 Pin | Signal | STM32 NUCLEO-F411RE Pin   | Note                          |
 | :----------- | :----- | :------------------------ | :---------------------------- |
-| **GPIO 16**  | RX2    | **TX (e.g., PA9 / PA2)**  | Cross Connection (RX ← TX)    |
-| **GPIO 17**  | TX2    | **RX (e.g., PA10 / PA3)** | Cross Connection (TX → RX)    |
-| **GND**      | Ground | **GND**                   | **Common Ground (Mandatory)** |
+| **GPIO 18**  | RX2    | **USART1 TX (PA9)** | Connect RX to TX |
+| **GPIO 17**  | TX2    | **USART1 RX (PA10)** | Connect TX to RX |
+| **GND**      | Ground | **GND** | Common ground is required |
 
 > ⚠️ **Note:** Always ensure both boards share a common GND to reference voltage levels accurately.
 
@@ -65,39 +65,42 @@ Before flashing the code to ESP32-S3, create/update the `config.h` file with you
 
 ## 📑 Data Protocol & Payload Structure
 
-### 1. STM32 ➔ ESP32-S3 (Hardware Serial2 @ 115200 Baud)
+### 1. STM32 ➔ ESP32-S3 (USART1 / Serial2 @ 115200 Baud)
 
-STM32 transmits JSON strings terminated with `\n` (newline):
+STM32 sends JSON strings terminated with CRLF (`\r\n`). The ESP32 reads through newline:
 
 ```json
-{ "btn": 1, "x": 2048, "y": 1024 }
+{"btn":0,"x":2048,"y":2048,"sw":0}
 ```
 
-### 2. ESP32-S3 ➔ NETPIE Device Shadow (`@shadow/data/update`)
+### 2. ESP32-S3 ➔ NETPIE (`@msg/data`)
 
-ESP32 structures and publishes the payload to NETPIE Cloud:
+The ESP32 maps `x` and `y` to `joy_x` and `joy_y`, adds a bridge status, and publishes at most once every 300 ms:
 
 ```json
 {
   "data": {
-    "btn": 1,
+    "btn": 0,
     "joy_x": 2048,
-    "joy_y": 1024
+    "joy_y": 2048,
+    "sw": 0,
+    "status": "on"
   }
 }
 ```
 
-### 3. NETPIE Cloud ➔ ESP32-S3 ➔ STM32 (`@msg/cmd`)
+The current firmware publishes to `@msg/data`; it does not update the NETPIE Device Shadow.
 
-Incoming commands on topic `@msg/cmd` are received in `callback()` and forwarded via `Serial2.println(message)` to STM32.
+### 3. NETPIE ➔ ESP32-S3 ➔ STM32 (`@msg/cmd`)
+
+Incoming commands on topic `@msg/cmd` are received in `callback()` and forwarded via `Serial2.print(message)` to STM32. The STM32 currently expects a compact command such as `{"color":2}`.
 
 ---
 
 ## 📂 Folder Structure
 
 ```text
-esp32/
+firmware/esp32/
 ├── esp32.ino          # Main Arduino firmware source code
-├── config.h           # Wi-Fi and NETPIE credentials
-└── README.md          # ESP32 Firmware documentation
+└── config.h.example   # Template for Wi-Fi and NETPIE credentials
 ```
