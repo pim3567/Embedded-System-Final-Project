@@ -10,7 +10,7 @@ export type JoystickCalibration = {
   swapAxes: boolean;
 };
 
-export type GridPosition = "A" | "B" | "C" | "D";
+export type GridPosition = 1 | 2 | 3 | 4;
 
 export const DEFAULT_JOYSTICK_CALIBRATION: JoystickCalibration = {
   centerX: 2048,
@@ -68,21 +68,21 @@ export function moveGridPosition(
   current: GridPosition,
   direction: JoystickDirection,
 ): GridPosition {
-  if (current === "A") {
-    if (direction === "right") return "B";
-    if (direction === "down") return "C";
+  if (current === 1) {
+    if (direction === "right") return 2;
+    if (direction === "down") return 3;
   }
-  if (current === "B") {
-    if (direction === "left") return "A";
-    if (direction === "down") return "D";
+  if (current === 2) {
+    if (direction === "left") return 1;
+    if (direction === "down") return 4;
   }
-  if (current === "C") {
-    if (direction === "up") return "A";
-    if (direction === "right") return "D";
+  if (current === 3) {
+    if (direction === "up") return 1;
+    if (direction === "right") return 4;
   }
-  if (current === "D") {
-    if (direction === "up") return "B";
-    if (direction === "left") return "C";
+  if (current === 4) {
+    if (direction === "up") return 2;
+    if (direction === "left") return 3;
   }
   return current;
 }

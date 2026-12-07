@@ -20,10 +20,10 @@ The four grid positions and LED command values are:
 
 | Position | Color | STM32 LED command |
 | --- | --- | --- |
-| A (top-left) | Red | `1` |
-| B (top-right) | Purple | `2` |
-| C (bottom-left) | Blue | `3` |
-| D (bottom-right) | Green | `4` |
+| 1 (top-left) | Red | `1` |
+| 2 (top-right) | Purple | `2` |
+| 3 (bottom-left) | Blue | `3` |
+| 4 (bottom-right) | Green | `4` |
 
 The center of each joystick axis is calibrated to `2048`, with a `600`-count dead zone. The frontend swaps the axes and inverts the horizontal direction to match the current setup. If movement directions do not match the physical joystick, check the calibration and wiring.
 

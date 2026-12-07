@@ -3,10 +3,10 @@
 import type { GridPosition } from "@/lib/joystick";
 
 const choices = [
-  { position: "A", color: "red", label: "A / Red" },
-  { position: "B", color: "purple", label: "B / Purple" },
-  { position: "C", color: "blue", label: "C / Blue" },
-  { position: "D", color: "green", label: "D / Green" },
+  { position: 1, color: "red", label: "1 / Red" },
+  { position: 2, color: "purple", label: "2 / Purple" },
+  { position: 3, color: "blue", label: "3 / Blue" },
+  { position: 4, color: "green", label: "4 / Green" },
 ] as const;
 
 type JoystickSelectorProps = {

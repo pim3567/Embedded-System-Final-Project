@@ -14,7 +14,7 @@ import { JoystickSelector } from "./JoystickSelector";
 
 export default function JoystickTester() {
   const { status, error } = useSensorSocket();
-  const [selected, setSelected] = useState<GridPosition>("A");
+  const [selected, setSelected] = useState<GridPosition>(1);
   const [confirmed, setConfirmed] = useState<string | null>(null);
   const [lastDirection, setLastDirection] = useState<JoystickDirection | null>(null);
   const [calibration, setCalibration] = useState(DEFAULT_JOYSTICK_CALIBRATION);
@@ -38,7 +38,7 @@ export default function JoystickTester() {
   }, [calibration]);
 
   const labels: Record<GridPosition, string> = useMemo(
-    () => ({ A: "A / Red", B: "B / Purple", C: "C / Blue", D: "D / Green" }),
+    () => ({ 1: "1 / Red", 2: "2 / Purple", 3: "3 / Blue", 4: "4 / Green" }),
     [],
   );
 

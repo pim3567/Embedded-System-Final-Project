@@ -13,27 +13,28 @@ import {
   type GridPosition,
   type JoystickDirection,
 } from "@/lib/joystick";
-import type { BoardColor } from "@/lib/boardOutput";
 import type { GameColor } from "@/types/game";
+
+const positionToColor: Record<GridPosition, GameColor> = {
+  1: "red",
+  2: "purple",
+  3: "blue",
+  4: "green",
+};
+
+const colorToPosition: Record<GameColor, GridPosition> = {
+  red: 1,
+  purple: 2,
+  blue: 3,
+  green: 4,
+};
 
 export default function GamePage() {
   const game = useColorMemoryGame();
-  const [gridPosition, setGridPosition] = useState<GridPosition>("A");
+  const [gridPosition, setGridPosition] = useState<GridPosition>(1);
   const [pauseIndex, setPauseIndex] = useState(0);
   const [gameOverIndex, setGameOverIndex] = useState(0);
 
-  const positionToColor: Record<GridPosition, GameColor> = {
-    A: "red",
-    B: "purple",
-    C: "blue",
-    D: "green",
-  };
-  const positionToId: Record<GridPosition, BoardColor> = {
-    A: 1,
-    B: 2,
-    C: 3,
-    D: 4,
-  };
   const selected = positionToColor[gridPosition];
 
   const handleDirection = useCallback((direction: JoystickDirection) => {
@@ -66,7 +67,7 @@ export default function GamePage() {
 
   const handleConfirm = useCallback(() => {
     if (game.phase === "answering") {
-      game.submitAnswer(positionToId[gridPosition]);
+      game.submitAnswer(gridPosition);
     } else if (game.phase === "paused") {
       if (pauseIndex === 0) game.resume();
       if (pauseIndex === 1) game.restart();
@@ -122,16 +123,12 @@ export default function GamePage() {
           game.answerFeedback
             ? {
                 ...game.answerFeedback,
-                color: ({ 1: "red", 2: "purple", 3: "blue", 4: "green" } as Record<BoardColor, GameColor>)[
-                  game.answerFeedback.color
-                ],
+                color: positionToColor[game.answerFeedback.color],
               }
             : null
         }
         onSelect={(color) => {
-          const position = (
-            { red: "A", purple: "B", blue: "C", green: "D" } as Record<GameColor, GridPosition>
-          )[color];
+          const position = colorToPosition[color];
           if (position !== gridPosition) game.clearAnswerFeedback();
           setGridPosition(position);
         }}
