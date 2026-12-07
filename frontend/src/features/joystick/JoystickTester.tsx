@@ -51,7 +51,7 @@ export default function JoystickTester() {
     setConfirmed(`Confirmed ${labels[selected]}`);
   }, [labels, selected]);
 
-  const { joyX, joyY, boardButton, joystickSwitch } = useJoystick(
+  const { joyX, joyY, joystickButton, switchValue } = useJoystick(
     calibration,
     handleDirection,
     handleConfirmed,
@@ -115,8 +115,8 @@ export default function JoystickTester() {
           <div className="joystick-values">
             <div><span>Joy X</span><strong>{joyX ?? "No data"}</strong></div>
             <div><span>Joy Y</span><strong>{joyY ?? "No data"}</strong></div>
-            <div><span>Board btn / Hint</span><strong>{String(boardButton ?? "No data")}</strong></div>
-            <div><span>Joystick sw / Confirm</span><strong>{String(joystickSwitch ?? "No data")}</strong></div>
+            <div><span>Joystick btn / Hint</span><strong>{String(joystickButton ?? "No data")}</strong></div>
+            <div><span>Switch / Confirm</span><strong>{String(switchValue ?? "No data")}</strong></div>
           </div>
 
           <section className="calibration-panel">

@@ -16,7 +16,7 @@ export function useJoystick(
   onConfirmed: () => void,
 ) {
   const { sensorData } = useSensorSocket();
-  const { joystickSwitchPressed } = useDebouncedButtons();
+  const { switchValuePressed } = useDebouncedButtons();
   const payload =
     typeof sensorData === "object" && sensorData !== null
       ? (sensorData as SensorPayload)
@@ -50,13 +50,13 @@ export function useJoystick(
   }, [sensorData, calibration, onDirection, onConfirmed]);
 
   useEffect(() => {
-    if (joystickSwitchPressed === false) {
+    if (switchValuePressed === false) {
       switchArmed.current = true;
-    } else if (joystickSwitchPressed === true && switchArmed.current) {
+    } else if (switchValuePressed === true && switchArmed.current) {
       switchArmed.current = false;
       onConfirmed();
     }
-  }, [joystickSwitchPressed, onConfirmed]);
+  }, [switchValuePressed, onConfirmed]);
 
   return {
     joyX:
@@ -67,7 +67,7 @@ export function useJoystick(
       typeof payload?.y === "number"
         ? payload.y
         : payload?.joy_y ?? null,
-    boardButton: payload?.btn ?? null,
-    joystickSwitch: payload?.sw ?? null,
+    joystickButton: payload?.btn ?? null,
+    switchValue: payload?.sw ?? null,
   };
 }

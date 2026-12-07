@@ -12,7 +12,7 @@ import {
 const BEST_SCORE_KEY = "color-memory-best-score";
 
 export function useColorMemoryGame() {
-  const { boardButtonPressed } = useDebouncedButtons();
+  const { joystickButtonPressed } = useDebouncedButtons();
 
   const [phase, setPhase] = useState<GamePhase>("ready");
   const [sequence, setSequence] = useState<BoardColor[]>([randomColor()]);
@@ -27,7 +27,7 @@ export function useColorMemoryGame() {
   const playbackRun = useRef(0);
   const hintConsumedInHold = useRef(false);
   const hintTimer = useRef<number | null>(null);
-  const wasBoardButtonPressed = useRef(false);
+  const wasJoystickButtonPressed = useRef(false);
   const answerFeedbackId = useRef(0);
   const [answerFeedback, setAnswerFeedback] = useState<{
     color: BoardColor;
@@ -167,15 +167,15 @@ export function useColorMemoryGame() {
   }, [answerIndex, phase, playSequence, saveBestScore, score, sequence]);
 
   useEffect(() => {
-    const isPressed = boardButtonPressed;
+    const isPressed = joystickButtonPressed;
     if (phase !== "answering") {
-      wasBoardButtonPressed.current = isPressed;
+      wasJoystickButtonPressed.current = isPressed;
       hintConsumedInHold.current = false;
       setIsHintHolding(false);
       return;
     }
 
-    if (isPressed && !wasBoardButtonPressed.current) {
+    if (isPressed && !wasJoystickButtonPressed.current) {
       hintConsumedInHold.current = false;
       setIsHintHolding(true);
       hintTimer.current = window.setTimeout(() => {
@@ -188,7 +188,7 @@ export function useColorMemoryGame() {
     }
 
     if (!isPressed) {
-      wasBoardButtonPressed.current = false;
+      wasJoystickButtonPressed.current = false;
       hintConsumedInHold.current = false;
       setIsHintHolding(false);
       if (hintTimer.current !== null) {
@@ -196,9 +196,9 @@ export function useColorMemoryGame() {
         hintTimer.current = null;
       }
     } else {
-      wasBoardButtonPressed.current = true;
+      wasJoystickButtonPressed.current = true;
     }
-  }, [answerIndex, boardButtonPressed, hintsRemaining, phase, sequence]);
+  }, [answerIndex, joystickButtonPressed, hintsRemaining, phase, sequence]);
 
   return {
     phase,

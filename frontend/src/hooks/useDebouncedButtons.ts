@@ -20,14 +20,14 @@ function isPressedSignal(value: unknown): boolean | null {
 
 export function useDebouncedButtons() {
   const { sensorData } = useSensorSocket();
-  const [boardButtonPressed, setBoardButtonPressed] = useState(false);
-  const [joystickSwitchPressed, setJoystickSwitchPressed] = useState<boolean | null>(null);
-  const boardButton = useRef<ButtonDebounceState>({
+  const [joystickButtonPressed, setJoystickButtonPressed] = useState(false);
+  const [switchValuePressed, setSwitchValuePressed] = useState<boolean | null>(null);
+  const joystickButton = useRef<ButtonDebounceState>({
     stable: false,
     candidate: null,
     timer: null,
   });
-  const joystickSwitch = useRef<ButtonDebounceState>({
+  const switchValue = useRef<ButtonDebounceState>({
     stable: null,
     candidate: null,
     timer: null,
@@ -69,18 +69,18 @@ export function useDebouncedButtons() {
       }, DEBOUNCE_MS);
     };
 
-    update(payload?.btn, boardButton.current, setBoardButtonPressed);
-    update(payload?.sw, joystickSwitch.current, setJoystickSwitchPressed);
+    update(payload?.btn, joystickButton.current, setJoystickButtonPressed);
+    update(payload?.sw, switchValue.current, setSwitchValuePressed);
   }, [sensorData]);
 
   useEffect(() => () => {
-    if (boardButton.current.timer !== null) {
-      window.clearTimeout(boardButton.current.timer);
+    if (joystickButton.current.timer !== null) {
+      window.clearTimeout(joystickButton.current.timer);
     }
-    if (joystickSwitch.current.timer !== null) {
-      window.clearTimeout(joystickSwitch.current.timer);
+    if (switchValue.current.timer !== null) {
+      window.clearTimeout(switchValue.current.timer);
     }
   }, []);
 
-  return { boardButtonPressed, joystickSwitchPressed };
+  return { joystickButtonPressed, switchValuePressed };
 }
